@@ -209,15 +209,18 @@ export function UniversityCard({ university }: UniversityCardProps) {
               {primary?.applicationFee || "N/A"}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-[var(--text-stone)] tabular-nums">
+              {university.lastScrapedAt
+                ? `Synced ${new Date(university.lastScrapedAt).toLocaleDateString(
+                    "en-US",
+                    { month: "short", day: "numeric", timeZone: "UTC" }
+                  )}`
+                : "Not synced"}
+            </span>
             <span className="rounded bg-[var(--bg-page)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-ink)] border border-[var(--border-hairline)]">
               {primary ? TYPE_LABELS[primary.type] : "Pending"}
             </span>
-            {university.scholarships.length > 1 && (
-              <span className="text-[10px] text-[var(--text-stone)] tabular-nums">
-                +{university.scholarships.length - 1} more
-              </span>
-            )}
           </div>
         </div>
       </div>

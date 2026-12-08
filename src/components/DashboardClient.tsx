@@ -181,11 +181,24 @@ export function DashboardClient({
   const summaryStats = useMemo(() => {
     let totalScholarships = 0;
     let openNow = 0;
+    let latestMs = 0;
     for (const u of universities) {
       totalScholarships += u.scholarships.length;
       openNow += u.scholarships.filter((s) => s.status === "OPEN").length;
+      if (u.lastScrapedAt) {
+        const t = new Date(u.lastScrapedAt).getTime();
+        if (!Number.isNaN(t) && t > latestMs) latestMs = t;
+      }
     }
-    return { totalScholarships, openNow };
+    const lastSyncedLabel = latestMs
+      ? new Date(latestMs).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : "Never";
+    return { totalScholarships, openNow, lastSyncedLabel };
   }, [universities]);
 
   const hasAnyFilter =
@@ -346,7 +359,7 @@ export function DashboardClient({
                 Select multiple regions, degrees, or study fields simultaneously — your filters persist across pages.
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
               <div>
                 <span className="text-[var(--text-stone)]">Universities: </span>
                 <strong className="font-semibold text-[var(--text-ink)]">
@@ -365,6 +378,13 @@ export function DashboardClient({
                 <span className="text-[var(--text-stone)]">Open Now: </span>
                 <strong className="font-semibold text-[var(--status-celadon)]">
                   {summaryStats.openNow}
+                </strong>
+              </div>
+              <div className="h-3 w-px bg-[var(--border-hairline)]" />
+              <div>
+                <span className="text-[var(--text-stone)]">Last Synced: </span>
+                <strong className="font-medium text-[var(--text-ink)]">
+                  {summaryStats.lastSyncedLabel}
                 </strong>
               </div>
             </div>
