@@ -6,6 +6,7 @@ import type {
   ScholarshipCoverage,
   ScholarshipStatus,
   ScholarshipType,
+  StudyField,
 } from "../types";
 
 export interface ExtractedScholarship {
@@ -20,6 +21,7 @@ export interface ExtractedScholarship {
   deadlineDate: string | null;
   intakeTerm: string | null;
   requirements: string[];
+  fields: StudyField[];
   formLinks: FormLink[];
   applicationDetails: string | null;
   confidenceScore: number;
@@ -130,6 +132,26 @@ ${linksSection || "None found"}`;
                 requirements: {
                   type: Type.ARRAY,
                   items: { type: Type.STRING },
+                },
+                fields: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.STRING,
+                    enum: [
+                      "CS",
+                      "SWE",
+                      "AI",
+                      "ML",
+                      "BIG_DATA",
+                      "IT",
+                      "ROBOTICS",
+                      "E_COMMERCE",
+                      "MARKETING",
+                      "BUSINESS",
+                      "ENGINEERING",
+                      "MEDICINE",
+                    ],
+                  },
                 },
                 formLinks: {
                   type: Type.ARRAY,

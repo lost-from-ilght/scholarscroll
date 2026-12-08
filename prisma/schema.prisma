@@ -45,6 +45,7 @@ model Scholarship {
   deadlineDate       DateTime?
   intakeTerm         String?
   requirements       String     @default("[]") // JSON array of strings
+  fields             String     @default("[]") // JSON array of study fields (e.g. CS, AI, SWE, E_COMMERCE)
   formLinks          String     @default("[]") // JSON array of { label, url }
   applicationDetails String?
   confidenceScore    Int        @default(80)

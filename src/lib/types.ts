@@ -14,6 +14,35 @@ export type DegreeLevel = "BACHELOR" | "MASTER" | "PHD" | "ALL";
 
 export type ScholarshipStatus = "OPEN" | "UPCOMING" | "CLOSED" | "UNKNOWN";
 
+export type StudyField =
+  | "CS"
+  | "SWE"
+  | "AI"
+  | "ML"
+  | "BIG_DATA"
+  | "IT"
+  | "ROBOTICS"
+  | "E_COMMERCE"
+  | "MARKETING"
+  | "BUSINESS"
+  | "ENGINEERING"
+  | "MEDICINE";
+
+export const FIELD_LABELS: Record<StudyField, string> = {
+  CS: "Computer Science (CS)",
+  SWE: "Software Engineering (SWE)",
+  AI: "Artificial Intelligence (AI)",
+  ML: "Machine Learning (ML)",
+  BIG_DATA: "Big Data & Analytics",
+  IT: "Information Technology (IT)",
+  ROBOTICS: "Robotics & Automation",
+  E_COMMERCE: "E-Commerce",
+  MARKETING: "Marketing",
+  BUSINESS: "Business & Management",
+  ENGINEERING: "Engineering",
+  MEDICINE: "Medicine & Life Sciences",
+};
+
 export interface ScholarshipCoverage {
   tuition: string;
   accommodation: string;
@@ -40,6 +69,7 @@ export interface ScholarshipDTO {
   deadlineDate: string | null;
   intakeTerm: string | null;
   requirements: string[];
+  fields: StudyField[];
   formLinks: FormLink[];
   applicationDetails: string | null;
   confidenceScore: number;

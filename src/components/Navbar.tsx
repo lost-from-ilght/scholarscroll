@@ -1,13 +1,17 @@
 "use client";
 
 import React from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { Bookmark, Plus, RefreshCw } from "lucide-react";
 import type { Region } from "@/lib/types";
 import type { BatchScrapeStatus } from "@/lib/scraper/batchQueue";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface NavbarProps {
-  activeRegion: Region | "ALL";
-  onRegionChange: (region: Region | "ALL") => void;
+  selectedRegions: Region[];
+  onToggleRegion: (region: Region | "ALL") => void;
+  showSavedOnly: boolean;
+  onToggleSavedOnly: () => void;
+  savedCount: number;
   onOpenAddModal: () => void;
   onSyncAll: () => void;
   batchStatus: BatchScrapeStatus | null;
@@ -22,8 +26,11 @@ const REGION_TABS: { key: Region | "ALL"; label: string }[] = [
 ];
 
 export function Navbar({
-  activeRegion,
-  onRegionChange,
+  selectedRegions,
+  onToggleRegion,
+  showSavedOnly,
+  onToggleSavedOnly,
+  savedCount,
   onOpenAddModal,
   onSyncAll,
   batchStatus,
@@ -32,43 +39,58 @@ export function Navbar({
   const isSyncing = Boolean(batchStatus?.isRunning);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E5E0D5] bg-[#F7F5F0]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/88 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between">
           {/* Brand Title */}
-          <div className="flex items-center gap-3">
-            <div className="seal-stamp flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] font-serif-sc text-sm font-bold leading-none">
-              奖志
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="seal-stamp flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] font-serif-sc text-sm font-bold leading-none">
+                奖志
+              </div>
+              <div>
+                <h1 className="font-serif-sc text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-ink)]">
+                  奖学金志{" "}
+                  <span className="font-sans text-xs sm:text-sm font-normal text-[var(--text-stone)]">
+                    · ScholarScroll
+                  </span>
+                </h1>
+                <p className="text-[11px] text-[var(--text-stone)]">
+                  Greater China International Scholarship Registry
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-serif-sc text-xl font-semibold tracking-tight text-[#1C1B19]">
-                奖学金志 <span className="font-sans text-sm font-normal text-[#6B665E]">· ScholarScroll</span>
-              </h1>
-              <p className="text-xs text-[#6B665E]">
-                Greater China International Scholarship Registry
-              </p>
+
+            <div className="flex items-center gap-2 md:hidden">
+              <ThemeToggle />
             </div>
           </div>
 
-          {/* Region Tabs */}
-          <nav className="flex flex-wrap items-center gap-1 rounded-md border border-[#E5E0D5] bg-[#FDFCF9] p-1">
+          {/* Multi-Select Region Tabs */}
+          <nav
+            aria-label="Region filter"
+            className="flex flex-wrap items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+          >
             {REGION_TABS.map((tab) => {
-              const active = activeRegion === tab.key;
+              const active =
+                tab.key === "ALL"
+                  ? selectedRegions.length === 0
+                  : selectedRegions.includes(tab.key);
               return (
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => onRegionChange(tab.key)}
-                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  onClick={() => onToggleRegion(tab.key)}
+                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#B83B2A] text-[#FDFCF9]"
-                      : "text-[#6B665E] hover:text-[#1C1B19]"
+                      ? "bg-[var(--accent-cinnabar)] text-[#FCFBF7]"
+                      : "text-[var(--text-stone)] hover:text-[var(--text-ink)] hover:bg-[var(--bg-elevated)]/60"
                   }`}
                 >
                   {tab.label}
                   <span
-                    className={`ml-1.5 tabular-nums ${
-                      active ? "text-[#FDFCF9]/80" : "text-[#6B665E]/70"
+                    className={`ml-1.5 tabular-nums text-[11px] ${
+                      active ? "text-[#FCFBF7]/80" : "text-[var(--text-stone)]/70"
                     }`}
                   >
                     {regionCounts[tab.key] ?? 0}
@@ -79,11 +101,34 @@ export function Navbar({
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden md:block">
+              <ThemeToggle />
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleSavedOnly}
+              aria-pressed={showSavedOnly}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                showSavedOnly
+                  ? "border-[var(--accent-cinnabar)] bg-[var(--accent-cinnabar-soft)] text-[var(--accent-cinnabar)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-ink)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <Bookmark
+                className={`h-3.5 w-3.5 ${showSavedOnly ? "fill-current" : ""}`}
+              />
+              Saved
+              <span className="tabular-nums text-[11px] opacity-80">
+                ({savedCount})
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 rounded border border-[#E5E0D5] bg-[#FDFCF9] px-3 py-1.5 text-xs font-medium text-[#1C1B19] transition-colors hover:border-[#1C1B19]/40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-ink)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Add University
@@ -93,7 +138,7 @@ export function Navbar({
               type="button"
               onClick={onSyncAll}
               disabled={isSyncing}
-              className="inline-flex items-center gap-1.5 rounded bg-[#B83B2A] px-3.5 py-1.5 text-xs font-medium text-[#FDFCF9] transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-cinnabar)] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF7] transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`} />
               {isSyncing && batchStatus
@@ -105,10 +150,10 @@ export function Navbar({
 
         {/* Live Batch Progress Strip */}
         {isSyncing && batchStatus && (
-          <div className="border-t border-[#E5E0D5] py-2 text-xs text-[#6B665E] flex items-center justify-between">
+          <div className="border-t border-[var(--border-hairline)] py-2 text-xs text-[var(--text-stone)] flex items-center justify-between">
             <span>
               Scraping:{" "}
-              <strong className="font-medium text-[#1C1B19]">
+              <strong className="font-medium text-[var(--text-ink)]">
                 {batchStatus.currentUniversityName || "Preparing queue..."}
               </strong>
             </span>

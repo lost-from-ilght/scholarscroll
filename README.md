@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 奖学金志 · ScholarScroll
 
-## Getting Started
+A minimalist, modern Chinese-style (*Xin Zhongshi* / 新中式) scholarship tracker and automated scraper for universities in **Mainland China, Hong Kong, and Taiwan**.
 
-First, run the development server:
+ScholarScroll focuses strictly on **data discovery, scraping, structured LLM extraction, enrichment (location & campus photos), and a clean tracking dashboard**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
+- **Framework:** Next.js (App Router, TypeScript)
+- **Styling:** Tailwind CSS (`Noto Serif SC` + `Inter`)
+- **Database:** Prisma ORM + SQLite (`file:./dev.db`, swappable to PostgreSQL)
+- **Scraping Engine:** Playwright (headless Chromium) + `pdf-parse`
+- **Structured Extraction:** `@google/genai` (`gemini-2.5-flash` JSON schema mode)
+- **Enrichment:** Wikipedia REST & Wikimedia Commons APIs
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Setup Instructions
 
-## Learn More
+1. **Install dependencies:**
+   ```bash
+   npm install
+   npx playwright install chromium
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` and add your Gemini API key:
+   ```bash
+   cp .env.example .env
+   ```
+   ```env
+   DATABASE_URL="file:./dev.db"
+   LLM_API_KEY="your-gemini-api-key"
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Initialize the SQLite database & seed starter universities:**
+   ```bash
+   npx prisma db push
+   npx tsx prisma/seed.ts
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API Endpoints
+- `GET /api/universities` — List universities and scholarships with optional filters (`region`, `status`, `type`, `degreeLevel`, `q`)
+- `POST /api/universities` — Add a new university URL to track and trigger scraping
+- `GET /api/universities/[id]` — Fetch university details and scholarships
+- `POST /api/scrape/university/[id]` — Re-scrape a single university
+- `POST /api/scrape/all` — Queue sequential rate-limited scraping across all universities
+- `GET /api/scrape/status` — Poll live batch scraping progress

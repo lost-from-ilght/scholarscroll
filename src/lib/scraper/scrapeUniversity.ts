@@ -97,6 +97,7 @@ export async function scrapeUniversity(
         deadlineDate: parseSafeDate(item.deadlineDate),
         intakeTerm: item.intakeTerm,
         requirements: JSON.stringify(item.requirements ?? []),
+        fields: JSON.stringify(item.fields ?? []),
         formLinks: JSON.stringify(item.formLinks ?? []),
         applicationDetails: item.applicationDetails,
         confidenceScore: Math.max(0, Math.min(100, Math.round(item.confidenceScore))),

@@ -8,6 +8,7 @@ import {
   type ScholarshipStatus,
   type ScholarshipType,
   type ScrapeStatus,
+  type StudyField,
   type UniversityDTO,
   safeParseJson,
 } from "./types";
@@ -34,6 +35,7 @@ export function serializeScholarship(s: Scholarship): ScholarshipDTO {
     deadlineDate: s.deadlineDate ? s.deadlineDate.toISOString() : null,
     intakeTerm: s.intakeTerm,
     requirements: safeParseJson<string[]>(s.requirements, []),
+    fields: safeParseJson<StudyField[]>(s.fields, []),
     formLinks: safeParseJson<FormLink[]>(s.formLinks, []),
     applicationDetails: s.applicationDetails,
     confidenceScore: s.confidenceScore,

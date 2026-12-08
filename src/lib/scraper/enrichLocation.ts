@@ -12,40 +12,46 @@ function cleanWikiTitle(nameEn: string): string {
 export async function enrichUniversityLocation(nameEn: string): Promise<EnrichmentResult> {
   const result: EnrichmentResult = {};
   const queryTitle = cleanWikiTitle(nameEn);
+  const candidates = [queryTitle];
+  if (/^The\s+/i.test(queryTitle)) {
+    candidates.push(queryTitle.replace(/^The\s+/i, ""));
+  }
 
   // 1. Try Wikipedia REST API Summary (provides both campus image and coordinates)
-  try {
-    const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
-      queryTitle.replace(/\s+/g, "_")
-    )}`;
-    const res = await fetch(wikiUrl, {
-      headers: { "User-Agent": "ScholarScroll/1.0 (Academic Scholarship Tracker)" },
-      signal: AbortSignal.timeout(8000),
-    });
+  for (const candidate of candidates) {
+    try {
+      const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+        candidate.replace(/\s+/g, "_")
+      )}`;
+      const res = await fetch(wikiUrl, {
+        headers: { "User-Agent": "ScholarScroll/1.0 (Academic Scholarship Tracker)" },
+        signal: AbortSignal.timeout(8000),
+      });
 
-    if (res.ok) {
-      const data = (await res.json()) as {
-        originalimage?: { source?: string };
-        thumbnail?: { source?: string };
-        coordinates?: { lat?: number; lon?: number };
-      };
+      if (res.ok) {
+        const data = (await res.json()) as {
+          originalimage?: { source?: string };
+          thumbnail?: { source?: string };
+          coordinates?: { lat?: number; lon?: number };
+        };
 
-      if (data.originalimage?.source) {
-        result.campusImageUrl = data.originalimage.source;
-      } else if (data.thumbnail?.source) {
-        result.campusImageUrl = data.thumbnail.source;
+        const chosen = data.thumbnail?.source || data.originalimage?.source;
+        if (chosen && !/\.svg(\?|$)/i.test(chosen)) {
+          result.campusImageUrl = chosen;
+        }
+
+        if (
+          typeof data.coordinates?.lat === "number" &&
+          typeof data.coordinates?.lon === "number"
+        ) {
+          result.latitude = data.coordinates.lat;
+          result.longitude = data.coordinates.lon;
+        }
+        if (result.campusImageUrl) break;
       }
-
-      if (
-        typeof data.coordinates?.lat === "number" &&
-        typeof data.coordinates?.lon === "number"
-      ) {
-        result.latitude = data.coordinates.lat;
-        result.longitude = data.coordinates.lon;
-      }
+    } catch {
+      // Non-fatal: continue to next candidate or Commons fallback
     }
-  } catch {
-    // Non-fatal: continue to Commons fallback
   }
 
   // 2. Fallback to Wikimedia Commons search if campusImageUrl is still missing

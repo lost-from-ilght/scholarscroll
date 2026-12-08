@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { enrichUniversityLocation } from "../src/lib/scraper/enrichLocation";
 
 const prisma = new PrismaClient();
 
@@ -768,16 +769,54 @@ const SEED_UNIVERSITIES: SeedUniversity[] = [
   },
 ];
 
+const FIELDS_BY_UNI: Record<string, string[]> = {
+  "Southern University of Science and Technology (SUSTech)": ["CS", "SWE", "AI", "ML", "ROBOTICS", "BIG_DATA"],
+  "Shenzhen University (SZU)": ["CS", "SWE", "AI", "E_COMMERCE", "MARKETING", "BUSINESS"],
+  "University of Science and Technology of China (USTC)": ["CS", "AI", "ML", "ROBOTICS", "BIG_DATA", "ENGINEERING"],
+  "Zhejiang University (ZJU)": ["CS", "SWE", "AI", "ML", "BIG_DATA", "E_COMMERCE", "MARKETING", "MEDICINE"],
+  "Zhejiang University of Science and Technology (ZUST)": ["CS", "SWE", "IT", "E_COMMERCE", "MARKETING", "BUSINESS"],
+  "Jiangsu University (JSU)": ["CS", "SWE", "IT", "ROBOTICS", "E_COMMERCE", "MEDICINE"],
+  "The University of Hong Kong (HKU)": ["CS", "AI", "ML", "BIG_DATA", "BUSINESS", "MARKETING", "MEDICINE"],
+  "Hong Kong University of Science and Technology (HKUST)": ["CS", "SWE", "AI", "ML", "BIG_DATA", "ROBOTICS", "MARKETING"],
+  "The Chinese University of Hong Kong (CUHK)": ["CS", "AI", "ML", "BIG_DATA", "E_COMMERCE", "MARKETING", "BUSINESS"],
+  "The Hong Kong Polytechnic University (PolyU)": ["CS", "SWE", "IT", "ROBOTICS", "E_COMMERCE", "MARKETING"],
+  "National Taiwan University (NTU)": ["CS", "SWE", "AI", "ML", "BIG_DATA", "E_COMMERCE", "MARKETING", "MEDICINE"],
+  "National Tsing Hua University (NTHU)": ["CS", "SWE", "AI", "ML", "ROBOTICS", "BIG_DATA", "ENGINEERING"],
+  "National Yang Ming Chiao Tung University (NYCU)": ["CS", "SWE", "AI", "ML", "IT", "ROBOTICS", "MEDICINE"],
+  "I-Shou University (ISU)": ["CS", "IT", "E_COMMERCE", "MARKETING", "BUSINESS", "MEDICINE"],
+};
+
 async function main() {
   console.log("Seeding ScholarScroll database...");
 
   for (const uni of SEED_UNIVERSITIES) {
+    const enriched = await enrichUniversityLocation(uni.nameEn);
+    const verifiedImageUrl = enriched.campusImageUrl ?? null;
+    const uniFields = FIELDS_BY_UNI[uni.nameEn] ?? ["CS", "AI", "BUSINESS"];
+
     const existing = await prisma.university.findFirst({
       where: { nameEn: uni.nameEn },
+      include: { scholarships: true },
     });
 
     if (existing) {
-      console.log(`Skipping existing: ${uni.nameEn}`);
+      await prisma.university.update({
+        where: { id: existing.id },
+        data: {
+          campusImageUrl: verifiedImageUrl,
+          ...(enriched.latitude ? { latitude: enriched.latitude } : {}),
+          ...(enriched.longitude ? { longitude: enriched.longitude } : {}),
+        },
+      });
+      for (const s of existing.scholarships) {
+        await prisma.scholarship.update({
+          where: { id: s.id },
+          data: { fields: JSON.stringify(uniFields) },
+        });
+      }
+      console.log(
+        `Updated image & fields for: ${uni.nameEn} -> ${verifiedImageUrl ? "OK" : "fallback box"}`
+      );
       continue;
     }
 
@@ -788,9 +827,9 @@ async function main() {
         region: uni.region,
         city: uni.city,
         province: uni.province,
-        latitude: uni.latitude,
-        longitude: uni.longitude,
-        campusImageUrl: uni.campusImageUrl,
+        latitude: enriched.latitude ?? uni.latitude,
+        longitude: enriched.longitude ?? uni.longitude,
+        campusImageUrl: verifiedImageUrl,
         officialWebsite: uni.officialWebsite,
         admissionsUrl: uni.admissionsUrl,
         portalUrl: uni.portalUrl,
@@ -809,6 +848,7 @@ async function main() {
             deadlineDate: s.deadlineDate,
             intakeTerm: s.intakeTerm,
             requirements: JSON.stringify(s.requirements),
+            fields: JSON.stringify(uniFields),
             formLinks: JSON.stringify(s.formLinks),
             applicationDetails: s.applicationDetails,
             confidenceScore: s.confidenceScore,
