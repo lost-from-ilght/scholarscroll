@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model University {
+  id              String        @id @default(cuid())
+  nameEn          String
+  nameZh          String
+  region          String        // MAINLAND_CHINA | HONG_KONG | TAIWAN
+  city            String
+  province        String
+  latitude        Float?
+  longitude       Float?
+  campusImageUrl  String?
+  officialWebsite String
+  admissionsUrl   String
+  portalUrl       String?
+  lastScrapedAt   DateTime?
+  scrapeStatus    String        @default("IDLE") // IDLE | SCRAPING | SUCCESS | FAILED
+  scrapeError     String?
+  scholarships    Scholarship[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([region])
+}
+
+model Scholarship {
+  id                 String     @id @default(cuid())
+  universityId       String
+  university         University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  name               String
+  type               String     // CSC | PROVINCIAL | UNIVERSITY | HK_UGC | TAIWAN_MOE | OTHER
+  degreeLevel        String     // BACHELOR | MASTER | PHD | ALL
+  coverage           String     // JSON string: { tuition, accommodation, monthlyStipend, medicalInsurance }
+  applicationFee     String?
+  paymentMethods     String?
+  status             String     @default("UNKNOWN") // OPEN | UPCOMING | CLOSED | UNKNOWN
+  openDate           DateTime?
+  deadlineDate       DateTime?
+  intakeTerm         String?
+  requirements       String     @default("[]") // JSON array of strings
+  formLinks          String     @default("[]") // JSON array of { label, url }
+  applicationDetails String?
+  confidenceScore    Int        @default(80)
+  sourceUrl          String?
+  updatedAt          DateTime   @updatedAt
+  createdAt          DateTime   @default(now())
+
+  @@index([universityId])
+  @@index([status])
+  @@index([type])
+  @@index([degreeLevel])
+}
